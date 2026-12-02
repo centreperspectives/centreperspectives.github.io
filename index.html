@@ -21,7 +21,28 @@
   // Dans le navigateur, la page reste affichée (c'est elle qu'on ajoute à l'écran d'accueil).
   var standalone = window.navigator.standalone === true ||
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-  if (standalone) window.addEventListener('load', function () { setTimeout(function () { location.replace(APP); }, 300); });
+  // Depuis l'icône : l'app s'ouvre dans cette page, qui garde le code personnel
+  // (l'iPhone efface souvent ce que l'app Google garde elle-même).
+  var KEYS = { 'px-acces': 'pxp', 'px-admin-code': 'pxa' };
+  function lget(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function ldel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  window.addEventListener('message', function (e) {
+    if (!/^https:[/][/][a-z0-9-]+-script[.]googleusercontent[.]com$/.test(e.origin)) return;
+    var m = e.data || {};
+    if (m.px === 'get') e.source.postMessage({ px: 'code', a: lget('pxa'), p: lget('pxp') }, e.origin);
+    else if (m.px === 'save' && KEYS[m.k] && typeof m.c === 'string' && m.c.length < 40) lset(KEYS[m.k], m.c);
+    else if (m.px === 'forget') { if (KEYS[m.k]) ldel(KEYS[m.k]); else { ldel('pxa'); ldel('pxp'); } }
+  });
+  if (standalone) {
+    document.documentElement.className = 'app';
+    window.addEventListener('load', function () {
+      var f = document.createElement('iframe');
+      f.src = APP; f.title = 'Boîte à outils Perspectives'; f.id = 'app';
+      f.setAttribute('allow', 'clipboard-write');
+      document.body.appendChild(f);
+    });
+  }
 </script>
 <style>
   :root { --blue:#0c5094; --sky:#3c84c4; --ink:#14202e; --soft:#5a6b7d; --mist:#eaf2fa; }
@@ -40,6 +61,9 @@
   .share { display:inline-block; vertical-align:-3px; width:16px; height:18px }
   .hide { display:none }
   footer { margin-top:18px; font-size:12.5px; color:var(--soft) }
+  html.app body { padding:0; display:block; background:#fff }
+  html.app main { display:none }
+  #app { position:fixed; inset:0; width:100%; height:100%; border:0; padding-top:env(safe-area-inset-top); background:#fff }
 </style>
 </head>
 <body>
