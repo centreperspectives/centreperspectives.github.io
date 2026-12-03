@@ -23,14 +23,14 @@
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   // Depuis l'icône : l'app s'ouvre dans cette page, qui garde le code personnel
   // (l'iPhone efface souvent ce que l'app Google garde elle-même).
-  var KEYS = { 'px-acces': 'pxp', 'px-admin-code': 'pxa' };
+  var KEYS = { 'px-acces': 'pxp', 'px-admin-code': 'pxa', 'px-dev': 'pxd' };
   function lget(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function ldel(k) { try { localStorage.removeItem(k); } catch (e) {} }
   window.addEventListener('message', function (e) {
     if (!/^https:[/][/][a-z0-9-]+-script[.]googleusercontent[.]com$/.test(e.origin)) return;
     var m = e.data || {};
-    if (m.px === 'get') e.source.postMessage({ px: 'code', a: lget('pxa'), p: lget('pxp') }, e.origin);
+    if (m.px === 'get') e.source.postMessage({ px: 'code', a: lget('pxa'), p: lget('pxp'), d: lget('pxd') }, e.origin);
     else if (m.px === 'save' && KEYS[m.k] && typeof m.c === 'string' && m.c.length < 40) lset(KEYS[m.k], m.c);
     else if (m.px === 'forget') { if (KEYS[m.k]) ldel(KEYS[m.k]); else { ldel('pxa'); ldel('pxp'); } }
   });
