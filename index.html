@@ -27,8 +27,17 @@
   function lget(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function ldel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  // Sécurité : on ne répond qu'à l'app ouverte dans NOTRE cadre (icône de l'écran d'accueil),
+  // jamais à une autre page Google Apps Script qui ouvrirait ce site dans une fenêtre ou un cadre.
+  var frame = null;
+  function depuisNotreCadre(w) {
+    if (!frame || !frame.contentWindow || window.top !== window) return false;
+    for (var i = 0; i < 6 && w; i++) { if (w === frame.contentWindow) return true; if (w === w.parent) return false; w = w.parent; }
+    return false;
+  }
   window.addEventListener('message', function (e) {
     if (!/^https:[/][/][a-z0-9-]+-script[.]googleusercontent[.]com$/.test(e.origin)) return;
+    if (!depuisNotreCadre(e.source)) return;
     var m = e.data || {};
     if (m.px === 'get') e.source.postMessage({ px: 'code', a: lget('pxa'), p: lget('pxp'), d: lget('pxd') }, e.origin);
     else if (m.px === 'save' && KEYS[m.k] && typeof m.c === 'string' && m.c.length < 40) lset(KEYS[m.k], m.c);
@@ -37,7 +46,7 @@
   if (standalone) {
     document.documentElement.className = 'app';
     window.addEventListener('load', function () {
-      var f = document.createElement('iframe');
+      var f = frame = document.createElement('iframe');
       f.src = APP; f.title = 'Boîte à outils Perspectives'; f.id = 'app';
       f.setAttribute('allow', 'clipboard-write');
       document.body.appendChild(f);
