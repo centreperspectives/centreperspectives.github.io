@@ -43,15 +43,20 @@
     else if (m.px === 'save' && KEYS[m.k] && typeof m.c === 'string' && m.c.length < 40) lset(KEYS[m.k], m.c);
     else if (m.px === 'forget') { if (KEYS[m.k]) ldel(KEYS[m.k]); else { ldel('pxa'); ldel('pxp'); } }
   });
-  if (standalone) {
+  // L'app s'ouvre toujours dans cette page (icône ET navigateur) : le code et l'identifiant d'appareil
+  // restent gardés ici, sur centreperspectives.github.io, même quand Google change l'adresse de son cadre.
+  function ouvrir() {
+    if (frame) return;
     document.documentElement.className = 'app';
-    window.addEventListener('load', function () {
-      var f = frame = document.createElement('iframe');
-      f.src = APP; f.title = 'Boîte à outils Perspectives'; f.id = 'app';
-      f.setAttribute('allow', 'clipboard-write');
-      document.body.appendChild(f);
-    });
+    var f = frame = document.createElement('iframe');
+    f.src = APP; f.title = 'Boîte à outils Perspectives'; f.id = 'app';
+    f.setAttribute('allow', 'clipboard-write');
+    document.body.appendChild(f);
   }
+  var auto = standalone || location.hash === '#app';
+  if (auto) document.documentElement.className = 'app';
+  window.addEventListener('load', function () { if (auto) ouvrir(); });
+  window.addEventListener('popstate', function () { if (frame && location.hash !== '#app') location.reload(); });
 </script>
 <style>
   :root { --blue:#0c5094; --sky:#3c84c4; --ink:#14202e; --soft:#5a6b7d; --mist:#eaf2fa; }
@@ -103,7 +108,9 @@
   <footer>Usage interne aux Centres Perspectives · Forest · Saint-Gilles · Uccle</footer>
 </main>
 <script>
-  document.getElementById('go').href = APP;
+  var go = document.getElementById('go');
+  go.href = APP;
+  go.addEventListener('click', function (e) { e.preventDefault(); try { history.pushState(null, '', '#app'); } catch (x) {} ouvrir(); });
   var ua = navigator.userAgent || '';
   var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var isAndroid = /Android/.test(ua);
